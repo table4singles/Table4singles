@@ -2,7 +2,9 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import Stripe from 'https://esm.sh/stripe@14?target=deno'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
+// DEMO_MODE (solo en el proyecto de demostración): sin Stripe, los pagos se dan por buenos al instante.
+const DEMO = Deno.env.get('DEMO_MODE') === 'true'
+const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? 'sk_test_demo', {
   apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 })
@@ -61,7 +63,7 @@ serve(async (req) => {
     // Crear o reutilizar cliente Stripe
     let customerId = profile.stripe_customer_id
     if (!customerId) {
-      const customer = await stripe.customers.create({
+      const customer = DEMO ? { id: 'cus_demo_' + user.id } : await stripe.customers.create({
         email: user.email,
         name: profile.restaurant_name || user.email || undefined,
         metadata: { supabase_user_id: user.id },
@@ -105,6 +107,13 @@ serve(async (req) => {
       },
     }
 
+    if (DEMO) {
+      // Demostración: la suscripción queda activa al instante
+      await supabaseAdmin.from('profiles').update({ subscription_status: 'active', subscription_id: 'sub_demo_' + user.id }).eq('id', user.id)
+      return new Response(JSON.stringify({ url: `${origin}?payment=subscription-success` }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     const session = await stripe.checkout.sessions.create(sessionParams)
 
     return new Response(JSON.stringify({ url: session.url }), {

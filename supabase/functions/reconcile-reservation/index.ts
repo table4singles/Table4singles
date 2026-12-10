@@ -6,7 +6,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
  * Red de seguridad: tras volver de Stripe, el cliente llama a esta función.
  * Si el webhook falló pero el pago está completed en Stripe, crea la plaza aquí.
  */
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
+// DEMO_MODE (solo en el proyecto de demostración): sin Stripe, los pagos se dan por buenos al instante.
+const DEMO = Deno.env.get('DEMO_MODE') === 'true'
+const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? 'sk_test_demo', {
   apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 })
@@ -167,8 +169,10 @@ serve(async (req) => {
     let paidSession: Stripe.Checkout.Session | null = null
     let paymentRow = payments.find(p => p.status === 'paid') ?? null
 
+    let demoPaid = false
     for (const pay of payments) {
       if (!pay.stripe_session_id) continue
+      if (DEMO && pay.stripe_session_id.startsWith('cs_demo_')) { demoPaid = true; paymentRow = pay; break }
       const session = await stripe.checkout.sessions.retrieve(pay.stripe_session_id)
       if (session.payment_status === 'paid') {
         paidSession = session
@@ -177,7 +181,7 @@ serve(async (req) => {
       }
     }
 
-    if (!paidSession || !paymentRow) {
+    if ((!paidSession && !demoPaid) || !paymentRow) {
       return new Response(JSON.stringify({ ok: false, status: 'not_paid_yet' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -189,9 +193,11 @@ serve(async (req) => {
       .from('reservation_payments')
       .update({
         status: 'paid',
-        stripe_payment_intent_id: typeof paidSession.payment_intent === 'string'
-          ? paidSession.payment_intent
-          : paidSession.payment_intent?.id ?? null,
+        stripe_payment_intent_id: demoPaid
+          ? 'pi_demo_' + paymentRow.id
+          : typeof paidSession!.payment_intent === 'string'
+            ? paidSession!.payment_intent
+            : paidSession!.payment_intent?.id ?? null,
       })
       .eq('id', paymentRow.id)
 

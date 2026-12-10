@@ -8,3 +8,5 @@ dist
 
 # Supabase CLI local link metadata (regenerated per machine, not for git)
 supabase/.temp/
+.env.demo
+demo-assets/

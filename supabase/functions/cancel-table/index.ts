@@ -6,7 +6,9 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import Stripe from 'https://esm.sh/stripe@14?target=deno'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
+// DEMO_MODE (solo en el proyecto de demostración): sin Stripe, los pagos se dan por buenos al instante.
+const DEMO = Deno.env.get('DEMO_MODE') === 'true'
+const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? 'sk_test_demo', {
   apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 })
@@ -50,7 +52,7 @@ serve(async (req) => {
     for (const p of payments ?? []) {
       if (!p.stripe_payment_intent_id) { failed++; continue }
       try {
-        await stripe.refunds.create({ payment_intent: p.stripe_payment_intent_id })
+        if (!DEMO) await stripe.refunds.create({ payment_intent: p.stripe_payment_intent_id })
         await admin.from('reservation_payments').update({ status: 'refunded', payout_status: 'none' }).eq('id', p.id)
         refunded++
       } catch (e) {

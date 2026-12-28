@@ -65,6 +65,18 @@ function AppRouter() {
     if (window.location.pathname === '/restaurantes') setPage('restaurant-landing')
   }, [])
 
+  // Enlace directo al registro (?registro=1), p. ej. desde la página de vídeos: abre «Únete» y limpia la URL
+  useEffect(() => {
+    if (loading || user) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('registro')) {
+      setAuthMode('signup'); setAuthModal(true)
+      params.delete('registro')
+      const newSearch = params.toString()
+      window.history.replaceState({}, '', window.location.pathname + (newSearch ? `?${newSearch}` : ''))
+    }
+  }, [loading, user])
+
   // Capture referral code (?ref=<user_id>) for use during sign up
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)

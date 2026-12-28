@@ -7,11 +7,12 @@ import os, re, subprocess, json, sys, shutil, hashlib, urllib.request
 from multiprocessing import Pool
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(BASE, '../..'))
-SHOTS = os.path.join(ROOT, 'demo-assets/shots')
+LANG = sys.argv[sys.argv.index('--lang') + 1] if '--lang' in sys.argv else 'es'
+SHOTS = os.path.join(ROOT, 'demo-assets/shots' if LANG == 'es' else f'demo-assets/shots_{LANG}')
 MUSICA = os.path.join(ROOT, 'demo-assets/musica.wav')
 CACHE = os.path.join(ROOT, 'demo-assets/voz-cache')
 OUTDIR = os.path.join(ROOT, 'demo-assets/videos_motor')
-WORK = os.path.join(ROOT, 'demo-assets/work_motor')
+WORK = os.path.join(ROOT, f'demo-assets/work_motor_{LANG}')
 FPS = 30; LEAD = 0.4; TAIL = 0.6
 PRON = [('Table4Singles', 'Table for Singles')]   # la marca se dice en inglés
 
@@ -62,7 +63,7 @@ def tts_text(t):
 
 def synth(text, out):
     os.makedirs(CACHE, exist_ok=True)
-    vid = os.environ.get('T4S_VOICE') or os.environ['ELEVENLABS_VOICE_ID']
+    vid = os.environ.get('T4S_VOICE') or os.environ['ELEVENLABS_VOICE_ID']   # el lanzador elige la voz de cada idioma
     cf = os.path.join(CACHE, hashlib.md5((vid + text).encode()).hexdigest() + '.mp3')
     if not os.path.exists(cf):
         body = {'text': text, 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.4, 'similarity_boost': 0.75, 'style': 0.45, 'use_speaker_boost': True}}
@@ -185,6 +186,9 @@ def render_frames(args):
 
 if __name__ == '__main__':
     name = sys.argv[1]; V = VIDEOS[name]
+    if LANG != 'es':
+        from tr import TR
+        V = dict(V); V['scenes'] = [{**base, **tr} for base, tr in zip(V['scenes'], TR[name][LANG])]
     orients = ['H', 'V']
     if '--solo' in sys.argv: orients = [sys.argv[sys.argv.index('--solo') + 1]]
     shutil.rmtree(f'{WORK}/{name}', ignore_errors=True); os.makedirs(f'{WORK}/{name}'); os.makedirs(OUTDIR, exist_ok=True)
@@ -213,7 +217,7 @@ if __name__ == '__main__':
         lst = f'{WORK}/{name}/list_{o}.txt'; open(lst, 'w').write(''.join(f"file '{p}'\n" for p in parts))
         voz = f'{WORK}/{name}/voz_{o}.mov'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', voz], check=True)
-        out = os.path.join(OUTDIR, f'{name}_{"horizontal" if o == "H" else "vertical"}.mp4')
+        out = os.path.join(OUTDIR, f'{name}_{LANG}_{"horizontal" if o == "H" else "vertical"}.mp4')
         fc = (f"[1:a]atrim=0:{T},afade=t=in:d=1.5,afade=t=out:st={T-3}:d=3,volume=0.5[m];"
               "[0:a]asplit[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[md];"
               "[v2][md]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=0.95[a]")

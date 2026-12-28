@@ -43,12 +43,12 @@ export function Navbar({ currentPage, onNavigate, onAuthClick }: NavbarProps) {
   return (
     <>
     <header className="sticky top-0 z-50 bg-navy-950 border-b border-gold-500/10">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between">
         <button onClick={() => onNavigate(user ? 'browse' : 'landing')} className="flex items-center gap-2">
           <span className="h-9 w-9 rounded-xl overflow-hidden flex-shrink-0">
             <img src="/icons/logo-full.png" alt="" className="h-full w-full object-cover object-left" />
           </span>
-          <span className="font-display font-bold text-lg text-white whitespace-nowrap">Table4Singles</span>
+          <span className="hidden min-[360px]:inline font-display font-bold text-sm min-[400px]:text-base sm:text-lg text-white whitespace-nowrap">Table4Singles</span>
         </button>
 
         <nav className="hidden lg:flex items-center gap-1">
@@ -97,7 +97,7 @@ export function Navbar({ currentPage, onNavigate, onAuthClick }: NavbarProps) {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <LanguageSwitcher />
           {user ? (
             <>
@@ -198,11 +198,11 @@ export function Navbar({ currentPage, onNavigate, onAuthClick }: NavbarProps) {
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-3">
-              <button onClick={() => onAuthClick('signin')} className="px-4 py-2 text-sm font-semibold text-gray-300 hover:text-white transition-colors">
+            <div className="flex items-center gap-1 sm:gap-3">
+              <button onClick={() => onAuthClick('signin')} className="px-1.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-gray-300 hover:text-white transition-colors whitespace-nowrap">
                 {t('nav.signIn')}
               </button>
-              <button onClick={() => onAuthClick('signup')} className="px-5 py-2 text-sm font-bold text-navy-900 bg-gradient-to-r from-gold-300 to-gold-500 hover:from-gold-200 hover:to-gold-400 rounded-full transition-all shadow-glow-gold">
+              <button onClick={() => onAuthClick('signup')} className="px-2.5 sm:px-5 py-2 text-xs sm:text-sm font-bold text-navy-900 bg-gradient-to-r from-gold-300 to-gold-500 hover:from-gold-200 hover:to-gold-400 rounded-full transition-all shadow-glow-gold whitespace-nowrap">
                 {t('nav.signUp')}
               </button>
             </div>
